@@ -1,0 +1,28 @@
+name: window
+on:
+  schedule: [{ cron: "7 * * * *" }]
+  workflow_dispatch:
+  push: { branches: [main], paths: [gen.py, "parts/**", .github/workflows/window.yml] }
+permissions:
+  contents: write
+concurrency: { group: window, cancel-in-progress: true }
+jobs:
+  draw:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: python gen.py
+        env:
+          GITHUB_TOKEN: ${{ secrets.STATS_TOKEN || secrets.GITHUB_TOKEN }}
+          LOGIN: ${{ github.repository_owner }}
+      # the pictures live in a branch of one commit, so an update every hour leaves no trail in main
+      - working-directory: out
+        env:
+          REMOTE: https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}
+        run: |
+          git init -q -b output
+          git config user.name github-actions[bot]
+          git config user.email 41898282+github-actions[bot]@users.noreply.github.com
+          git add .
+          git commit -qm "Saint Petersburg, $(date -u +%FT%H:%MZ)"
+          git push -qf "$REMOTE" output

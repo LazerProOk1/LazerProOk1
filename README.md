@@ -1,15 +1,8 @@
-<div align="center">
-
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="assets/card-dark.svg" />
-  <img src="assets/card-light.svg" alt="hi!" width="100%" />
+  <source media="(max-width: 600px)" srcset="https://raw.githubusercontent.com/LazerProOk1/LazerProOk1/output/narrow.svg" />
+  <img src="https://raw.githubusercontent.com/LazerProOk1/LazerProOk1/output/wide.svg" width="100%" alt="Saint Petersburg is flat. The mountains are my year on GitHub. A window on the city: a low roof line, the Neva, the sky and the weather of this hour, and mountains drawn from contributions." />
 </picture>
 
-<br/><br/>
+I build small things: apps, interfaces, games. Mostly TypeScript, JavaScript and Rust.<br />Student at ITMO.
 
-<picture>
-  <source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/LazerProOk1/LazerProOk1/output/snake-dark.svg" />
-  <img alt="snake" src="https://raw.githubusercontent.com/LazerProOk1/LazerProOk1/output/snake.svg" width="100%" />
-</picture>
-
-</div>
+<sub>The sky, the weather and the mountains are real, redrawn every hour by [a small script](gen.py). Weather by [Open-Meteo](https://open-meteo.com/).</sub>
