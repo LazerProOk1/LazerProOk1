@@ -5,4 +5,4 @@
 
 I build small things: apps, interfaces, games. Mostly TypeScript, JavaScript and Rust.<br />Student at ITMO.
 
-<sub>The sky, the weather and the windows are real, redrawn every hour by [a small script](gen.py). Weather by [Open-Meteo](https://open-meteo.com/).</sub>
+<sub>The sky, the weather and the windows are real, redrawn a few times a day by [a small script](gen.py). Weather by [Open-Meteo](https://open-meteo.com/).</sub>
