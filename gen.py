@@ -1,9 +1,9 @@
-"""Draws the window of README.md: Saint Petersburg as it is now, and behind it a year of contributions as mountains.
+"""Draws the window of README.md: Saint Petersburg as it is this hour, and behind it a year of contributions as mountains.
 
-The sun, the moon and the colors of the sky are computed for the city and the minute, the weather comes from
+The sun, the moon and the colors of the sky are computed for the city and the hour, the weather comes from
 Open-Meteo (CC BY 4.0, no key). Runs every hour in .github/workflows/window.yml, needs only Python:
 GITHUB_TOKEN=$(gh auth token) python gen.py"""
-import json, math, os, random, re, urllib.request
+import json, math, os, random, re, sys, urllib.request
 from datetime import datetime, timedelta, timezone
 
 LOGIN = os.environ.get("LOGIN", "LazerProOk1")
@@ -14,7 +14,7 @@ LAT, LON, ZONE = 59.94, 30.31, timezone(timedelta(hours=3))
 
 QUERY = """query($login:String!){ user(login:$login){ contributionsCollection{ contributionCalendar{
   weeks{ contributionDays{ contributionCount weekday } } } } } }"""
-WEATHER = f"https://api.open-meteo.com/v1/forecast?latitude={LAT}&longitude={LON}&current=temperature_2m,weather_code,cloud_cover,wind_speed_10m&wind_speed_unit=ms"
+WEATHER = f"https://api.open-meteo.com/v1/forecast?latitude={LAT}&longitude={LON}&hourly=temperature_2m,weather_code,cloud_cover,wind_speed_10m&wind_speed_unit=ms"
 # codes of WMO: what to say, what falls and how much of it
 CODES = {0: ("clear sky", "", 0), 1: ("mostly clear", "", 0), 2: ("some clouds", "", 0), 3: ("overcast", "", 0), 45: ("fog", "fog", 1), 48: ("fog", "fog", 1),
          51: ("drizzle", "rain", 1), 53: ("drizzle", "rain", 1), 55: ("drizzle", "rain", 2), 56: ("freezing drizzle", "rain", 1), 57: ("freezing drizzle", "rain", 2),
@@ -43,13 +43,14 @@ def contributions():
     return days
 
 
-def weather():
-    """None when the service is down: then the sky is right and nothing is said about the weather."""
+def weather(hour):
+    """The weather of one hour. None when the service is down: then the sky is right and nothing is said about the weather."""
     try:
-        now = load(WEATHER)["current"]
+        at = f"{hour:%Y-%m-%dT%H:%M}"
+        now = {name: values[0] for name, values in load(f"{WEATHER}&start_hour={at}&end_hour={at}")["hourly"].items()}
         return dict(code=now["weather_code"], degrees=round(now["temperature_2m"]), clouds=now["cloud_cover"] / 100, wind=now["wind_speed_10m"])
-    except (OSError, KeyError, ValueError) as error:
-        print("no weather:", error)
+    except (OSError, KeyError, ValueError, TypeError, IndexError) as error:
+        print("no weather:", error, file=sys.stderr)
 
 
 # ---------------------------------------------------------------- drawing
@@ -335,9 +336,11 @@ def window(days, now, air, narrow):
 
 
 if __name__ == "__main__":
-    days, now, air = contributions(), datetime.now(timezone.utc), weather()
+    hour = datetime.now(timezone.utc).replace(minute=0, second=0, microsecond=0)
+    days, air = contributions(), weather(hour)
     os.makedirs("out", exist_ok=True)
     for name, narrow in (("wide", False), ("narrow", True)):
         with open(f"out/{name}.svg", "w", encoding="utf-8") as f:
-            f.write(window(days, now, air, narrow))
-    print(now.isoformat(timespec="minutes"), air)
+            f.write(window(days, hour, air, narrow))
+    # the message of the commit in the output branch, and how window.yml knows that this hour is done
+    print(f"Saint Petersburg, {hour.astimezone(ZONE):%Y-%m-%d %H:%M}" + (f", {air['degrees']:+d}°, {CODES.get(air['code'], ('unknown',))[0]}" if air else ""))

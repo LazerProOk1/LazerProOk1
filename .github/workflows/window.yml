@@ -1,22 +1,36 @@
 name: window
 on:
-  schedule: [{ cron: "7 * * * *" }]
+  # GitHub starts these late and drops some, so there are a few tries for every hour
+  schedule: [{ cron: "8,23,38,52 * * * *" }]
   workflow_dispatch:
   push: { branches: [main], paths: [gen.py, "parts/**", .github/workflows/window.yml] }
 permissions:
   contents: write
-concurrency: { group: window, cancel-in-progress: true }
+concurrency: { group: window }
 jobs:
   draw:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - run: python gen.py
+      - uses: actions/checkout@v7
+      - name: Wait for the hour if it is near, skip it if it is drawn
+        id: hour
+        if: github.event_name == 'schedule'
+        run: |
+          left=$((3600 - $(date +%s) % 3600))
+          if [ $left -le 600 ]; then sleep $((left + 1)); fi
+          git fetch -q --depth 1 origin output
+          if git log -1 --format=%s FETCH_HEAD | grep -qF "$(TZ=Europe/Moscow date '+%F %H:00')"; then echo "done=yes" >> "$GITHUB_OUTPUT"; fi
+      - name: Draw
+        if: steps.hour.outputs.done != 'yes'
+        run: python gen.py | tee message
+        shell: bash
         env:
           GITHUB_TOKEN: ${{ secrets.STATS_TOKEN || secrets.GITHUB_TOKEN }}
           LOGIN: ${{ github.repository_owner }}
       # the pictures live in a branch of one commit, so an update every hour leaves no trail in main
-      - working-directory: out
+      - name: Publish
+        if: steps.hour.outputs.done != 'yes'
+        working-directory: out
         env:
           REMOTE: https://x-access-token:${{ secrets.GITHUB_TOKEN }}@github.com/${{ github.repository }}
         run: |
@@ -24,5 +38,5 @@ jobs:
           git config user.name github-actions[bot]
           git config user.email 41898282+github-actions[bot]@users.noreply.github.com
           git add .
-          git commit -qm "Saint Petersburg, $(date -u +%FT%H:%MZ)"
+          git commit -qF ../message
           git push -qf "$REMOTE" output
